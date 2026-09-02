@@ -36,5 +36,14 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/admin/**': { ssr: false }
+  },
+
+  runtimeConfig: {
+    // Public demo flags. Set DEMO_MODE=true to deploy the read-only public demo.
+    public: {
+      demo: process.env.DEMO_MODE === 'true',
+      demoUser: process.env.DEMO_ADMIN_USER || 'admin',
+      demoPassword: process.env.DEMO_ADMIN_PASSWORD || ''
+    }
   }
 })

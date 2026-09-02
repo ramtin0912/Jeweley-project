@@ -5,6 +5,9 @@ import { toShamsiDate } from '~/utils/shamsiDate'
 
 definePageMeta({ layout: 'admin' })
 
+// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
+const demo = useRuntimeConfig().public.demo === true
+
 const { data: posts, refresh } = await useFetch<BlogPost[]>('/api/admin/posts')
 
 const showForm = ref(false)
@@ -86,12 +89,12 @@ async function remove(post: BlogPost) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">وبلاگ</h1>
-      <button class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         مقاله جدید
       </button>
     </div>
 
-    <form v-if="showForm" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش مقاله' : 'مقاله جدید' }}</h2>
       <div class="mt-4 grid gap-4">
         <label class="block text-sm">عنوان
@@ -142,8 +145,11 @@ async function remove(post: BlogPost) {
           {{ post.published ? `تاریخ انتشار: ${toShamsiDate(post.publishedAt)}` : 'منتشر نشده است' }}
         </p>
         <div class="mt-3 flex gap-3">
-          <button class="text-sm text-accent-dark" @click="openEdit(post)">ویرایش</button>
-          <button class="text-sm text-red-600" @click="remove(post)">حذف</button>
+          <template v-if="!demo">
+            <button class="text-sm text-accent-dark" @click="openEdit(post)">ویرایش</button>
+            <button class="text-sm text-red-600" @click="remove(post)">حذف</button>
+          </template>
+          <span v-else class="text-neutral-400">—</span>
         </div>
       </div>
       <p v-if="!posts?.length" class="text-neutral-500">مقاله‌ای ثبت نشده است.</p>

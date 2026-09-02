@@ -1,17 +1,48 @@
-# Persian Handmade Jewelry Store
+# EvTag — Persian Handmade Jewelry Store (اوتاگ)
 
 A single-vendor Persian handmade jewelry storefront: classic silver pieces, one-of-a-kind
 exclusive works, a portfolio of past works, and a multi-product package section.
 
+> **This is a public demo.** The admin panel runs in **read-only** mode so visitors can
+> explore the dashboard, finance hub, orders, and catalog without anyone being able to
+> alter the data. All storefront features work: browse, search, cart, simulated checkout.
+
+## ✨ Live Demo
+
+| | |
+|---|---|
+| **Storefront** | 🔗 *paste your live URL here* |
+| **Admin (read-only)** | `/admin` (dashboard, finance, orders, catalog) |
+| **Demo admin login** | `admin` / `evtag-demo-2026` |
+
+> **Read-only is enforced on the server** (see `server/middleware/demo.ts`): with
+> `DEMO_MODE=true`, every write to `/api/admin/**` is rejected with a `403`, and the
+> write buttons are hidden in the UI. Nobody can edit products, packages, posts, orders,
+> or upload images. Visit checkout still completes with `DEMO_PAYMENT=true` (orders are
+> flagged paid instantly, no real money moves).
+
+## Features
+
+- **Storefront** — catalog grid with category filter, search, in-stock filter, quick-buy
+- **Products** — variants (size / chain length), stock, exclusive (one-of-a-kind) badge
+- **Packages** — multi-product sets with bundling
+- **Portfolio** — gallery of past works (featured flag)
+- **Blog** — Markdown posts with SEO + JSON-LD
+- **Cart** — guest cart persisted to `localStorage`
+- **Checkout** — OTP (Kavenegar SMS, dev fallback prints code), Zarinpal payment
+  (sandbox / demo instant-pay), order success/failure pages
+- **Admin** — dashboard, finance, orders, products/packages/portfolio/posts CRUD
+- **SEO** — per-page meta, Product JSON-LD, `sitemap.xml` + `robots.txt`
+
 ## Stack
 
-Nuxt 4 (Vue 3 + TypeScript) · Tailwind CSS (RTL, Vazirmatn + Markazi Text/Cinzel display) · Pinia · PostgreSQL (Prisma) ·
-Zarinpal (payment) · Kavenegar (SMS OTP).
+Nuxt 4 (Vue 3 + TypeScript) · Tailwind CSS (RTL, Vazirmatn + Markazi Text/Cinzel) ·
+Pinia · PostgreSQL (Prisma) · Zarinpal (payment) · Kavenegar (SMS OTP).
 
-## Development
+## Local development
 
 ```bash
-# 1. Install dependencies
+# 1. Install dependencies (generates the Prisma client)
 npm install
 
 # 2. Configure environment
@@ -23,9 +54,9 @@ npx prisma dev
 #    It prints a URL like: postgres://postgres:postgres@localhost:PORT/template1
 #    Put that URL in .env as DATABASE_URL (change the db name to jewelry_store).
 
-# 4. Create the schema and seed demo content (products, packages, admin, blog)
+# 4. Create the schema and seed demo content (products, packages, admin, blog, demo orders)
 npx prisma migrate dev
-
+npx prisma db seed
 # 5. Run the dev server
 npm run dev
 #    → http://localhost:3000
@@ -38,9 +69,6 @@ npm run dev
 button (and the default credential hint). It calls a dev-only endpoint (`/api/admin/auth/dev-login`)
 and is disabled outside development. Make sure the DB is seeded so the admin exists.
 
-**Note:** with no `KAVENEGAR_API_KEY` set, the OTP code is printed to the server console
-instead of SMS'd (dev mode). Payment uses Zarinpal sandbox when `ZARINPAL_SANDBOX=true`.
-
 ## Scripts
 
 | Command | Purpose |
@@ -51,13 +79,64 @@ instead of SMS'd (dev mode). Payment uses Zarinpal sandbox when `ZARINPAL_SANDBO
 | `npm run typecheck` | type-check (`nuxt typecheck`) |
 | `npm test` | unit tests (Vitest) |
 | `npm run seed` | re-seed the demo catalog |
+| `npm run db:migrate` | apply migrations (`prisma migrate deploy`) |
+| `npm run db:setup` | migrate + seed (one-time cloud setup) |
 
-## Production
+## Deploy as a public demo (free)
 
-```bash
-npm run build
-node .output/server/index.mjs
-```
+> GitHub Pages only serves static files and **cannot run** the Nuxt server, the Prisma
+> database, or the Zarinpal/Kavenegar calls. To show a *working* demo you need a free
+> host that can run the full stack. Two easy options:
 
-Before going live set: `ZARINPAL_SANDBOX=false`, a real `ZARINPAL_MERCHANT_ID`,
-`KAVENEGAR_API_KEY`, a strong `ADMIN_SESSION_SECRET`, and a production `DATABASE_URL`.
+### A. Vercel + Neon (recommended — fastest, no cold starts)
+
+1. **Make the repo public** on GitHub.
+2. **Create a free [Neon](https://neon.tech) Postgres** → copy its connection string.
+3. **Import the repo in [Vercel](https://vercel.com)** (Nuxt 4 is auto-detected —
+   no static config needed).
+4. Add these **environment variables** in Vercel (Project → Settings → Environment):
+
+   ```
+   DATABASE_URL      = <Neon pooled connection string, e.g. ...-pooler...?sslmode=require>
+   DEMO_MODE         = true
+   DEMO_PAYMENT      = true
+   ZARINPAL_SANDBOX  = true
+   ZARINPAL_MERCHANT_ID = 00000000-0000-0000-0000-000000000000
+   ADMIN_SESSION_SECRET = <openssl rand -hex 32>
+   ADMIN_PASSWORD    = <demo password, e.g. evtag-demo-2026>
+   DEMO_ADMIN_USER   = admin
+   DEMO_ADMIN_PASSWORD = <same as ADMIN_PASSWORD, so the login page shows it>
+   ```
+
+5. **Deploy** the first build. Then run the one-time DB setup (apply schema + load demo
+   data). Easy way — install the Prisma CLI and run against the Neon URL:
+
+   ```bash
+   DATABASE_URL="<Neon URL>" npx prisma migrate deploy
+   DATABASE_URL="<Neon URL>" npx prisma db seed
+   ```
+
+   (Or use `npm run db:setup` with `DATABASE_URL` exported.)
+
+6. Paste the new URL into the **Live Demo** table above, and share it!
+
+### B. Render Blueprint (one-click, includes free Postgres)
+
+`render.yaml` is already in the repo. In [Render](https://render.com) → **New → Blueprint**
+→ point at this repo. It provisions a free web service **and** a free Postgres, and wires
+the env vars. After the first deploy, run the same one-time `prisma migrate deploy` +
+`prisma db seed` against the DB.
+
+> **Troll-safety:** in the demo the admin is read-only at the server (all writes return
+> `403`) and checkout uses instant demo payment. If you ever want to disable checkout as
+> well, set `DEMO_PAYMENT=false` (visitors then can't submit orders).
+
+### Private / production use
+
+For your own back-office (not publicly advertised), leave `DEMO_MODE=false`, and set a
+real `ZARINPAL_MERCHANT_ID`, `ZARINPAL_SANDBOX=false`, a real `KAVENEGAR_API_KEY`, a
+strong `ADMIN_SESSION_SECRET`, and a private `DATABASE_URL`. This enables full admin CRUD.
+
+---
+
+**Brand:** EvTag (اوتاگ) — *one of a kind*. Every piece, silver and crystal — unique.

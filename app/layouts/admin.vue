@@ -31,6 +31,8 @@ const links = [
 
 <template>
   <div dir="rtl" class="min-h-screen bg-neutral-100 text-neutral-900">
+    <DemoBanner label="پنل مدیریت — دمو (فقط‌خواندنی)" :show-link="true" link-to="/" link-label="بازگشت به فروشگاه" />
+
     <header class="sticky top-0 z-40 border-b border-neutral-200 bg-white">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <div class="flex flex-wrap items-center gap-6">

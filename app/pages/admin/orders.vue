@@ -7,6 +7,9 @@ import { ORDER_STATUS_LABELS, orderStatusBadgeClass } from '~/utils/orderStatus'
 
 definePageMeta({ layout: 'admin' })
 
+// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
+const demo = useRuntimeConfig().public.demo === true
+
 const { data, refresh } = await useFetch<OrdersResponse>('/api/admin/orders')
 
 const orders = computed(() => data.value?.orders ?? [])
@@ -82,7 +85,7 @@ async function updateStatus(orderId: number, status: string) {
 
         <div class="mt-3 flex items-center gap-2">
           <span class="text-sm">وضعیت:</span>
-          <select :value="order.status" class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm" @change="updateStatus(order.id, ($event.target as HTMLSelectElement).value)">
+          <select :value="order.status" :disabled="demo" class="rounded-md border border-neutral-300 px-3 py-1.5 text-sm disabled:opacity-60" @change="updateStatus(order.id, ($event.target as HTMLSelectElement).value)">
             <option v-for="(label, key) in ORDER_STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
           </select>
         </div>

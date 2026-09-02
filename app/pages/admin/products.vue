@@ -5,6 +5,9 @@ import { getErrorMessage } from '~/utils/getErrorMessage'
 
 definePageMeta({ layout: 'admin' })
 
+// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
+const demo = useRuntimeConfig().public.demo === true
+
 const { data: products, refresh } = await useFetch<Product[]>('/api/admin/products')
 const { data: categories } = await useFetch<Category[]>('/api/admin/categories')
 
@@ -123,12 +126,12 @@ async function remove(product: Product) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">محصولات</h1>
-      <button class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         محصول جدید
       </button>
     </div>
 
-    <form v-if="showForm" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش محصول' : 'محصول جدید' }}</h2>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">نام
@@ -215,8 +218,11 @@ async function remove(product: Product) {
             </td>
             <td class="p-3">{{ product.status }}</td>
             <td class="p-3 text-left whitespace-nowrap">
-              <button class="text-sm text-accent-dark" @click="openEdit(product)">ویرایش</button>
-              <button class="mr-3 text-sm text-red-600" @click="remove(product)">حذف</button>
+              <template v-if="!demo">
+                <button class="text-sm text-accent-dark" @click="openEdit(product)">ویرایش</button>
+                <button class="mr-3 text-sm text-red-600" @click="remove(product)">حذف</button>
+              </template>
+              <span v-else class="text-neutral-400">—</span>
             </td>
           </tr>
           <tr v-if="!products?.length">

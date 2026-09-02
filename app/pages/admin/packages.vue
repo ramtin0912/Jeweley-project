@@ -5,6 +5,9 @@ import { getErrorMessage } from '~/utils/getErrorMessage'
 
 definePageMeta({ layout: 'admin' })
 
+// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
+const demo = useRuntimeConfig().public.demo === true
+
 const { data: packages, refresh } = await useFetch<Package[]>('/api/admin/packages')
 const { data: products } = await useFetch<Product[]>('/api/admin/products')
 
@@ -112,12 +115,12 @@ async function remove(pkg: Package) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">پکیج‌ها</h1>
-      <button class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         پکیج جدید
       </button>
     </div>
 
-    <form v-if="showForm" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش پکیج' : 'پکیج جدید' }}</h2>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">نام
@@ -186,8 +189,11 @@ async function remove(pkg: Package) {
           <li v-for="item in pkg.items" :key="item.id">{{ item.product.nameFa }} × {{ item.quantity }}</li>
         </ul>
         <div class="mt-3 flex gap-3">
-          <button class="text-sm text-accent-dark" @click="openEdit(pkg)">ویرایش</button>
-          <button class="text-sm text-red-600" @click="remove(pkg)">حذف</button>
+          <template v-if="!demo">
+            <button class="text-sm text-accent-dark" @click="openEdit(pkg)">ویرایش</button>
+            <button class="text-sm text-red-600" @click="remove(pkg)">حذف</button>
+          </template>
+          <span v-else class="text-neutral-400">—</span>
         </div>
       </div>
       <p v-if="!packages?.length" class="text-neutral-500">پکیجی ثبت نشده است.</p>
