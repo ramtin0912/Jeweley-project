@@ -365,6 +365,119 @@ const postBySlug = (slug: string): StaticPost | undefined =>
   posts.find((p) => p.slug === slug)
 
 // -------------------------------------------------------------------------
+// Demo orders (admin panel) — mirrors `prisma/seed.ts` so the dashboard, orders,
+// and finance pages render a realistic read-only snapshot. Dates are relative to
+// the build time (same idea as the seed's `daysAgo`), so the finance trend lands
+// across the recent Shamsi months whatever day the site is built.
+// -------------------------------------------------------------------------
+export interface StaticOrderItem {
+  id: number
+  nameFa: string
+  priceToman: number
+  quantity: number
+  variantLabel: string | null
+}
+
+export interface StaticOrder {
+  id: number
+  orderNumber: string
+  customerName: string
+  customerPhone: string
+  province: string
+  city: string
+  address: string
+  postalCode: string | null
+  status: string
+  totalToman: number
+  paidAt: string | null
+  createdAt: string
+  items: StaticOrderItem[]
+}
+
+function daysAgo(days: number): Date {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  d.setHours(11, 0, 0, 0)
+  return d
+}
+
+interface SpecItem {
+  itemType: 'product' | 'package'
+  itemId: number
+  nameFa: string
+  priceToman: number
+  quantity: number
+}
+interface SpecOrder {
+  daysAgo: number
+  status: string
+  customerName: string
+  customerPhone: string
+  province: string
+  city: string
+  address: string
+  postalCode: string | null
+  items: SpecItem[]
+}
+
+const pItem = (slug: string, quantity: number): SpecItem => {
+  const pr = productBySlug(slug)!
+  return { itemType: 'product', itemId: pr.id, nameFa: pr.nameFa, priceToman: pr.priceToman, quantity }
+}
+const kItem = (slug: string, quantity: number): SpecItem => {
+  const pk = packages.find((x) => x.slug === slug)!
+  return { itemType: 'package', itemId: pk.id, nameFa: pk.nameFa, priceToman: pk.priceToman, quantity }
+}
+
+const orderSeeds: SpecOrder[] = [
+  { daysAgo: 2, status: 'DELIVERED', customerName: 'سارا محمدی', customerPhone: '09121234501', province: 'تهران', city: 'تهران', address: 'خیابان ولیعصر، کوچه بهار، پلاک ۱۲', postalCode: '19968', items: [pItem('gardanband-mah', 1)] },
+  { daysAgo: 5, status: 'SHIPPED', customerName: 'امیر حسینی', customerPhone: '09133456702', province: 'اصفهان', city: 'اصفهان', address: 'خیابان چهارباغ بالا، پلاک ۴۵', postalCode: '81739', items: [pItem('gushvare-ashki', 2)] },
+  { daysAgo: 8, status: 'PENDING', customerName: 'نازنین رضایی', customerPhone: '09141234503', province: 'فارس', city: 'شیراز', address: 'معالی‌آباد، خیابان شهریار، پلاک ۸', postalCode: null, items: [pItem('angoshtar-aghigh', 1)] },
+  { daysAgo: 11, status: 'CANCELED', customerName: 'رضا کریمی', customerPhone: '09121234504', province: 'خراسان رضوی', city: 'مشهد', address: 'بلوار سجاد، خیابان آب و برق، پلاک ۲۰', postalCode: '91879', items: [pItem('gardanband-ekhtesasi', 1)] },
+  { daysAgo: 15, status: 'DELIVERED', customerName: 'مریم احمدی', customerPhone: '09151234505', province: 'تهران', city: 'تهران', address: 'خیابان فرشته، بن‌بست نهم، پلاک ۳', postalCode: '19669', items: [kItem('set-noqreh-hediyeh', 1)] },
+  { daysAgo: 22, status: 'DELIVERED', customerName: 'علی نوری', customerPhone: '09141234506', province: 'آذربایجان شرقی', city: 'تبریز', address: 'خیابان امام، روبروی پارک، پلاک ۱۵', postalCode: '51368', items: [pItem('dastband-zanjiri', 1)] },
+  { daysAgo: 28, status: 'SHIPPED', customerName: 'فاطمه صادقی', customerPhone: '09191234507', province: 'البرز', city: 'کرج', address: 'مهرشهر، بلوار ارم، خیابان ۱۰۸', postalCode: '31844', items: [kItem('hediyeh-aroos', 1)] },
+  { daysAgo: 34, status: 'PAID', customerName: 'حسین عظیمی', customerPhone: '09123456708', province: 'اصفهان', city: 'کاشان', address: 'خیابان فاضل نراقی، پلاک ۲', postalCode: '87159', items: [pItem('gardanband-minimal', 1), pItem('angoshtar-aghigh', 1)] },
+  { daysAgo: 40, status: 'CANCELED', customerName: 'لیلا مرادی', customerPhone: '09121234509', province: 'قم', city: 'قم', address: 'خیابان ارم، کوچه صدف، پلاک ۷', postalCode: '37185', items: [pItem('gushvare-ashki', 1)] },
+  { daysAgo: 46, status: 'DELIVERED', customerName: 'محمد قاسمی', customerPhone: '09151234510', province: 'تهران', city: 'تهران', address: 'نیاوران، خیابان کامرانیه، پلاک ۲۲', postalCode: '19769', items: [pItem('gardanband-ekhtesasi', 1)] },
+  { daysAgo: 55, status: 'DELIVERED', customerName: 'زهرا طاهری', customerPhone: '09171234511', province: 'فارس', city: 'شیراز', address: 'خیابان زند، کوچه ۵، پلاک ۹', postalCode: '71348', items: [pItem('gardanband-mah', 1)] },
+  { daysAgo: 66, status: 'SHIPPED', customerName: 'امید رحیمی', customerPhone: '09151234512', province: 'خراسان رضوی', city: 'مشهد', address: 'خیابان امام رضا، پلاک ۳۳', postalCode: '91376', items: [kItem('set-noqreh-hediyeh', 1)] },
+  { daysAgo: 78, status: 'DELIVERED', customerName: 'الهام صفایی', customerPhone: '09121234513', province: 'تهران', city: 'تهران', address: 'سعادت‌آباد، خیابان سرو غربی، پلاک ۱۴', postalCode: '19978', items: [pItem('dastband-zanjiri', 1), pItem('gushvare-ashki', 1)] },
+  { daysAgo: 88, status: 'DELIVERED', customerName: 'بهرام نظری', customerPhone: '09131234514', province: 'اصفهان', city: 'اصفهان', address: 'خیابان توحید، کوچه ۱۲، پلاک ۵', postalCode: '81666', items: [pItem('angoshtar-aghigh', 1)] },
+  { daysAgo: 98, status: 'SHIPPED', customerName: 'شیرین کاظمی', customerPhone: '09141234515', province: 'آذربایجان شرقی', city: 'مراغه', address: 'خیابان ملک‌کاظم، پلاک ۱۸', postalCode: '55136', items: [pItem('gardanband-minimal', 2)] },
+  { daysAgo: 108, status: 'DELIVERED', customerName: 'پریسا جعفری', customerPhone: '09121234516', province: 'تهران', city: 'تهران', address: 'پاسداران، خیابان گلستان، پلاک ۲۶', postalCode: '16667', items: [pItem('gardanband-mah', 1), pItem('dastband-zanjiri', 1)] },
+  { daysAgo: 118, status: 'DELIVERED', customerName: 'کامران یوسفی', customerPhone: '09171234517', province: 'فارس', city: 'شیراز', address: 'بلوار آزادی، خیابان گلستان، پلاک ۳', postalCode: '71449', items: [kItem('set-noqreh-hediyeh', 1)] },
+  { daysAgo: 128, status: 'DELIVERED', customerName: 'نسترن احدی', customerPhone: '09123456718', province: 'البرز', city: 'کرج', address: 'عظیمیه، بلوار طالقانی، پلاک ۱۱', postalCode: '31767', items: [pItem('gushvare-ashki', 1), pItem('angoshtar-aghigh', 1)] }
+]
+
+const orders: StaticOrder[] = orderSeeds.map((seed, i) => {
+  const createdAt = daysAgo(seed.daysAgo)
+  const paidAt = seed.status === 'PENDING' || seed.status === 'CANCELED' ? null : createdAt
+  const totalToman = seed.items.reduce((sum, it) => sum + it.priceToman * it.quantity, 0)
+  return {
+    id: i + 1,
+    orderNumber: `JS-SEED-${1000 + i}`,
+    customerName: seed.customerName,
+    customerPhone: seed.customerPhone,
+    province: seed.province,
+    city: seed.city,
+    address: seed.address,
+    postalCode: seed.postalCode,
+    status: seed.status,
+    totalToman,
+    paidAt: paidAt ? paidAt.toISOString() : null,
+    createdAt: createdAt.toISOString(),
+    items: seed.items.map((it, j) => ({
+      id: (i + 1) * 100 + j + 1,
+      nameFa: it.nameFa,
+      priceToman: it.priceToman,
+      quantity: it.quantity,
+      variantLabel: null
+    }))
+  }
+})
+
+// -------------------------------------------------------------------------
 // Public API response shapes (match the Prisma-backed handlers)
 // -------------------------------------------------------------------------
 export const staticCatalog = {
@@ -372,7 +485,8 @@ export const staticCatalog = {
   products,
   packages,
   portfolio,
-  posts
+  posts,
+  orders
 }
 
 /** List of every static page route the SSG build should prerender. */
@@ -386,6 +500,15 @@ export const staticPrerenderRoutes: string[] = [
   '/order/failure',
   ...products.map((p) => `/products/${p.slug}`),
   ...posts.map((p) => `/blog/${p.slug}`),
+  // Read-only admin panel (baked data, no server).
+  '/admin',
+  '/admin/login',
+  '/admin/finance',
+  '/admin/orders',
+  '/admin/products',
+  '/admin/packages',
+  '/admin/portfolio',
+  '/admin/posts',
   // Public API endpoints baked as static JSON so client-side `useFetch`/`$fetch`
   // keep working on the fully static host. (The top-level `/api/products` and
   // `/api/posts` indexes are omitted — they collide with the `/api/products/<slug>`
@@ -395,7 +518,17 @@ export const staticPrerenderRoutes: string[] = [
   '/api/packages',
   '/api/portfolio',
   ...products.map((p) => `/api/products/${p.slug}`),
-  ...posts.map((p) => `/api/posts/${p.slug}`)
+  ...posts.map((p) => `/api/posts/${p.slug}`),
+  // Admin API baked as static JSON (read-only, no server).
+  '/api/admin/auth/me',
+  '/api/admin/categories',
+  '/api/admin/products',
+  '/api/admin/packages',
+  '/api/admin/portfolio',
+  '/api/admin/posts',
+  '/api/admin/orders',
+  '/api/admin/finance',
+  '/api/admin/earnings'
 ]
 
 /** Resolve a public catalog endpoint path to its payload, or `undefined`. */

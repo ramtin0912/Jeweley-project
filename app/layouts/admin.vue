@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { BRAND_NAME_FA } from '~/utils/brand'
 
+const runtime = useRuntimeConfig()
+// Static (GitHub Pages) demo has no server/session: the read-only admin is
+// auto-authenticated from the baked snapshot, so skip the auth check and make
+// logout purely client-side.
+const isStatic = computed(() => runtime.public.staticMode === true)
+
 const checking = ref(true)
 
 onMounted(async () => {
+  if (isStatic.value) {
+    checking.value = false
+    return
+  }
   try {
     await $fetch('/api/admin/auth/me')
   } catch {
@@ -14,6 +24,10 @@ onMounted(async () => {
 })
 
 async function logout() {
+  if (isStatic.value) {
+    navigateTo('/')
+    return
+  }
   await $fetch('/api/admin/auth/logout', { method: 'POST' })
   navigateTo('/admin/login')
 }

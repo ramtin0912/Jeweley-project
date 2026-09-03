@@ -139,6 +139,11 @@ The static build is **gated behind `NUXT_STATIC=true`** (set only in the Actions
 so pushing these changes to the repo does **not** affect the full-stack Render/Vercel
 deploy, which continues to run SSR from the `package.json` build script.
 
+The **read-only admin panel is baked too** — visit `/admin` on the static site to see the
+dashboard, finance hub, orders, and catalog. It's auto-authenticated and read-only (all
+write buttons are hidden, matching `DEMO_MODE=true`), and the demo orders/finance are
+derived from a baked snapshot, so no server or database is needed.
+
 ### B. Render Blueprint (one-click, includes free Postgres)
 
 `render.yaml` is already in the repo. In [Render](https://render.com) → **New → Blueprint**

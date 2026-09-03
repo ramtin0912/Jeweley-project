@@ -62,7 +62,6 @@ export default defineNuxtConfig({
           preset: 'github_pages',
           prerender: {
             crawlLinks: true,
-            ignore: ['/admin', '/Jeweley-project-DEMO/admin'],
             routes: staticPrerenderRoutes
           }
         }
