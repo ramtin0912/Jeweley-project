@@ -20,6 +20,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # `prisma generate` only validates the schema (no DB connection needed), but
+      # the prisma config requires a DATABASE_URL string. Available for every step
+      # (npm ci runs `prisma generate` in postinstall) and for the build.
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/jewelry_store?schema=public'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,9 +44,6 @@ jobs:
           # Base path = the public repo name (GitHub Pages serves at /<repo>/).
           NUXT_APP_BASE_URL: '/Jeweley-project-DEMO/'
           DEMO_MODE: 'true'
-          # `prisma generate` only validates the schema (no DB connection needed),
-          # but the config requires a DATABASE_URL string to be set.
-          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/jewelry_store?schema=public'
         run: npm run build:static
 
       - name: Configure Pages
