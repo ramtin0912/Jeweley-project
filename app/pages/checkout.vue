@@ -5,6 +5,10 @@ import { formatToman } from '~/utils/formatToman'
 import { getErrorMessage } from '~/utils/getErrorMessage'
 import type { OrderResult } from '~/types/order'
 
+const runtime = useRuntimeConfig()
+// Static (GitHub Pages) demo has no server/SMS/gateway: OTP + order are simulated locally.
+const isStatic = computed(() => runtime.public.staticMode === true)
+
 const cart = useCartStore()
 
 const form = reactive({
@@ -25,6 +29,16 @@ const result = ref<OrderResult | null>(null)
 
 async function sendOtp() {
   errorMessage.value = ''
+
+  // Static demo: no SMS gateway — generate a code locally and pre-fill it.
+  if (isStatic.value) {
+    const code = String(Math.floor(10000 + Math.random() * 90000))
+    otpCode.value = code
+    devCodeFilled.value = true
+    otpSent.value = true
+    return
+  }
+
   sending.value = true
   try {
     const response = await $fetch<{ ok: boolean; devCode?: string }>('/api/auth/otp/send', {
@@ -46,6 +60,16 @@ async function sendOtp() {
 
 async function submitOrder() {
   errorMessage.value = ''
+
+  // Static demo: simulate order creation locally (no server, no payment).
+  if (isStatic.value) {
+    const orderNumber = `JS-STATIC-${Date.now().toString().slice(-6)}`
+    const total = cart.totalToman
+    cart.clear()
+    result.value = { orderNumber, totalToman: total }
+    return
+  }
+
   submitting.value = true
   try {
     const items = cart.items.map((item) => ({

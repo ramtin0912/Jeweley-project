@@ -75,6 +75,7 @@ and is disabled outside development. Make sure the DB is seeded so the admin exi
 |---|---|
 | `npm run dev` | dev server |
 | `npm run build` | production build (SSR) → `.output/` |
+| `npm run build:static` | static (SSG) build → `.output/public` (for GitHub Pages) |
 | `npm run preview` | preview the production build |
 | `npm run typecheck` | type-check (`nuxt typecheck`) |
 | `npm test` | unit tests (Vitest) |
@@ -119,6 +120,24 @@ and is disabled outside development. Make sure the DB is seeded so the admin exi
    (Or use `npm run db:setup` with `DATABASE_URL` exported.)
 
 6. Paste the new URL into the **Live Demo** table above, and share it!
+
+### C. GitHub Pages (fully static, no database)
+
+For a version that needs **no server or database at all**, the storefront can be baked
+into a static site and hosted on **GitHub Pages**. The catalog is served from a
+self-contained snapshot (`server/data/staticCatalog.ts`) that mirrors the seed data, so
+the build and the resulting site need **no Postgres** at build time or at runtime. Cart,
+search, filters, and a **simulated checkout** (no real SMS/payment) all work.
+
+1. **Enable GitHub Pages** on the repo (Settings → Pages → Source → **GitHub Actions**).
+2. The `.github/workflows/deploy-pages.yml` workflow builds `npm run build:static` and
+   publishes `.output/public` to Pages on every push to `main`.
+3. The base path is set by `NUXT_APP_BASE_URL` (default `/Jeweley-project-DEMO/` — change
+   it to `/your-repo-name/` if you rename the repo).
+
+The static build is **gated behind `NUXT_STATIC=true`** (set only in the Actions workflow),
+so pushing these changes to the repo does **not** affect the full-stack Render/Vercel
+deploy, which continues to run SSR from the `package.json` build script.
 
 ### B. Render Blueprint (one-click, includes free Postgres)
 

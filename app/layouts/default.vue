@@ -3,6 +3,9 @@ import { useCartStore } from '~/stores/cartStore'
 import { useCartDrawer } from '~/composables/useCartDrawer'
 import { BRAND_NAME_FA, BRAND_ENGRAVED_EN } from '~/utils/brand'
 
+const runtime = useRuntimeConfig()
+const isStatic = computed(() => runtime.public.staticMode === true)
+
 const cart = useCartStore()
 const { toggle } = useCartDrawer()
 
@@ -16,7 +19,11 @@ const navLinks = [
 
 <template>
   <div class="atelier-root moon-sky relative min-h-screen overflow-x-clip bg-paper text-ink">
-    <DemoBanner :show-link="true" link-to="/admin" link-label="مشاهدهٔ پنل مدیریت" />
+    <DemoBanner
+      :show-link="!isStatic"
+      link-to="/admin"
+      link-label="مشاهدهٔ پنل مدیریت"
+    />
 
     <header class="sticky top-0 z-40 border-b border-silver/70 bg-paper/85 backdrop-blur-sm">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-4 sm:px-6">
