@@ -2,13 +2,16 @@
 import type { BlogPost } from '~/types/blog'
 import { getErrorMessage } from '~/utils/getErrorMessage'
 import { toShamsiDate } from '~/utils/shamsiDate'
+import { renderMarkdown } from '~/utils/markdown'
 
 definePageMeta({ layout: 'admin' })
 
-// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
-const demo = useRuntimeConfig().public.demo === true
+const runtime = useRuntimeConfig()
+// Static demo = per-browser sandbox (editable locally). Full-stack demo = read-only.
+const canEdit = runtime.public.staticMode === true || runtime.public.demo === false
 
-const { data: posts, refresh } = await useFetch<BlogPost[]>('/api/admin/posts')
+const { data, addPost, updatePost, deletePost } = useShopData()
+const posts = computed(() => data.value.posts)
 
 const showForm = ref(false)
 const editingId = ref<number | null>(null)
@@ -60,13 +63,26 @@ async function save() {
       seoDescription: form.seoDescription || null,
       published: form.published
     }
+    const now = new Date().toISOString()
+    const contentHtml = renderMarkdown(payload.contentMd)
+    const next = {
+      titleFa: payload.titleFa,
+      slug: payload.titleFa,
+      contentMd: payload.contentMd,
+      contentHtml,
+      seoTitle: payload.seoTitle,
+      seoDescription: payload.seoDescription,
+      published: payload.published,
+      publishedAt: payload.published ? now : null,
+      createdAt: now,
+      updatedAt: now
+    }
     if (editingId.value) {
-      await $fetch(`/api/admin/posts/${editingId.value}`, { method: 'PATCH', body: payload })
+      updatePost(editingId.value, next)
     } else {
-      await $fetch('/api/admin/posts', { method: 'POST', body: payload })
+      addPost({ id: Math.max(0, ...data.value.posts.map((p) => p.id)) + 1, ...next })
     }
     showForm.value = false
-    refresh()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -74,14 +90,9 @@ async function save() {
   }
 }
 
-async function remove(post: BlogPost) {
+function remove(post: BlogPost) {
   if (!confirm(`حذف «${post.titleFa}»؟`)) return
-  try {
-    await $fetch(`/api/admin/posts/${post.id}`, { method: 'DELETE' })
-    refresh()
-  } catch (error) {
-    alert(getErrorMessage(error))
-  }
+  deletePost(post.id)
 }
 </script>
 
@@ -89,12 +100,12 @@ async function remove(post: BlogPost) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">وبلاگ</h1>
-      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="canEdit" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         مقاله جدید
       </button>
     </div>
 
-    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && canEdit" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش مقاله' : 'مقاله جدید' }}</h2>
       <div class="mt-4 grid gap-4">
         <label class="block text-sm">عنوان
@@ -145,7 +156,7 @@ async function remove(post: BlogPost) {
           {{ post.published ? `تاریخ انتشار: ${toShamsiDate(post.publishedAt)}` : 'منتشر نشده است' }}
         </p>
         <div class="mt-3 flex gap-3">
-          <template v-if="!demo">
+          <template v-if="canEdit">
             <button class="text-sm text-accent-dark" @click="openEdit(post)">ویرایش</button>
             <button class="text-sm text-red-600" @click="remove(post)">حذف</button>
           </template>

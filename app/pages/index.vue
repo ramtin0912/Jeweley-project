@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Category, Product } from '~/types/catalog'
 import { BRAND_NAME_FA, BRAND_ENGRAVED_EN } from '~/utils/brand'
 
 useSeoMeta({
@@ -7,15 +6,16 @@ useSeoMeta({
   description: `فروشگاه ${BRAND_NAME_FA}؛ زیورآلات نقرهٔ دست\u200cساز با سنگ کریستال — هر قطعه یکتا (EvTag, one of a kind)`
 })
 
-const { data: categories } = await useFetch<Category[]>('/api/categories', { default: () => [] })
-const { data: products } = await useFetch<Product[]>('/api/products', { default: () => [] })
+const { data } = useShopData()
+const categories = computed(() => data.value.categories)
+const products = computed(() => data.value.products)
 
 const selectedCategory = ref<string | null>(null)
 const searchQuery = ref('')
 const inStockOnly = ref(false)
 
 const filteredProducts = computed(() => {
-  let list = products.value ?? []
+  let list = products.value
   if (selectedCategory.value) {
     list = list.filter((product) => product.category?.slug === selectedCategory.value)
   }

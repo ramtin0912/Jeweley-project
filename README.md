@@ -139,10 +139,13 @@ The static build is **gated behind `NUXT_STATIC=true`** (set only in the Actions
 so pushing these changes to the repo does **not** affect the full-stack Render/Vercel
 deploy, which continues to run SSR from the `package.json` build script.
 
-The **read-only admin panel is baked too** — visit `/admin` on the static site to see the
-dashboard, finance hub, orders, and catalog. It's auto-authenticated and read-only (all
-write buttons are hidden, matching `DEMO_MODE=true`), and the demo orders/finance are
-derived from a baked snapshot, so no server or database is needed.
+The **admin panel is a per-browser sandbox** — visit `/admin` to explore it. It's
+auto-authenticated and fully interactive: a visitor can add/edit/delete products,
+packages, portfolio, and blog posts, and change order statuses. Every change is stored
+in **that visitor's own `localStorage`** and survives a reload, so they see a live shop
+(edit a product and it updates their storefront too). Changes are **isolated** — they
+never affect other visitors, any server, or a database — and a "بازنشانی به دادهٔ اصلی"
+button restores the original baked data.
 
 ### B. Render Blueprint (one-click, includes free Postgres)
 

@@ -6,7 +6,8 @@ useSeoMeta({
   description: 'آثار قبلی و سفارشی.'
 })
 
-const { data: works } = await useFetch<PortfolioWork[]>('/api/portfolio', { default: () => [] })
+const { data } = useShopData()
+const works = computed(() => data.value.portfolio)
 
 const failedImages = reactive<Record<number, boolean>>({})
 </script>

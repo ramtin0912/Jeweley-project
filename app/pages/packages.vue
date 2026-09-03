@@ -9,7 +9,8 @@ useSeoMeta({
   description: 'پکیج‌های چند محصولی با قیمت ثابت.'
 })
 
-const { data: packages } = await useFetch<Package[]>('/api/packages', { default: () => [] })
+const { data } = useShopData()
+const packages = computed(() => data.value.packages)
 const cart = useCartStore()
 const { open } = useCartDrawer()
 

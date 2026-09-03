@@ -138,6 +138,7 @@ function resolveAdmin(
           titleFa: p.titleFa,
           slug: p.slug,
           contentMd: p.contentMd,
+          contentHtml: p.contentHtml,
           seoTitle: p.seoTitle,
           seoDescription: p.seoDescription,
           published: p.published,

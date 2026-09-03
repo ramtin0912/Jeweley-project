@@ -509,16 +509,12 @@ export const staticPrerenderRoutes: string[] = [
   '/admin/packages',
   '/admin/portfolio',
   '/admin/posts',
-  // Public API endpoints baked as static JSON so client-side `useFetch`/`$fetch`
-  // keep working on the fully static host. (The top-level `/api/products` and
-  // `/api/posts` indexes are omitted — they collide with the `/api/products/<slug>`
-  // and `/api/posts/<slug>` directory structure that Nitro writes for the leaf
-  // endpoints. The per-page data is embedded in each route's payload anyway.)
+  // Public API indexes baked as static JSON (used by the client sandbox store as a
+  // fallback; the per-page data is embedded in each route's payload via the store).
   '/api/categories',
+  '/api/products',
   '/api/packages',
   '/api/portfolio',
-  ...products.map((p) => `/api/products/${p.slug}`),
-  ...posts.map((p) => `/api/posts/${p.slug}`),
   // Admin API baked as static JSON (read-only, no server).
   '/api/admin/auth/me',
   '/api/admin/categories',

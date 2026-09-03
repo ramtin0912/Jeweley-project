@@ -5,11 +5,13 @@ import { getErrorMessage } from '~/utils/getErrorMessage'
 
 definePageMeta({ layout: 'admin' })
 
-// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
-const demo = useRuntimeConfig().public.demo === true
+const runtime = useRuntimeConfig()
+// Static demo = per-browser sandbox (editable locally). Full-stack demo = read-only.
+const canEdit = runtime.public.staticMode === true || runtime.public.demo === false
 
-const { data: packages, refresh } = await useFetch<Package[]>('/api/admin/packages')
-const { data: products } = await useFetch<Product[]>('/api/admin/products')
+const { data, addPackage, updatePackage, deletePackage } = useShopData()
+const packages = computed(() => data.value.packages)
+const products = computed(() => data.value.products)
 
 const showForm = ref(false)
 const editingId = ref<number | null>(null)
@@ -86,13 +88,33 @@ async function save() {
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
       items: selectedProductIds.value.map((id) => ({ productId: id, quantity: 1 }))
     }
+    const items = selectedProductIds.value
+      .map((id) => products.value.find((x) => x.id === id))
+      .filter((x): x is Product => !!x)
+      .map((product) => ({
+        id: Math.ceil(Math.random() * 1e9),
+        quantity: 1,
+        product,
+        variant: null
+      }))
+    const next = {
+      nameFa: payload.nameFa,
+      slug: payload.slug || payload.nameFa,
+      descriptionFa: payload.descriptionFa,
+      priceToman: payload.priceToman,
+      image: payload.image,
+      status: payload.status,
+      stockCount: payload.stockCount,
+      seoTitle: payload.seoTitle,
+      seoDescription: payload.seoDescription,
+      items
+    }
     if (editingId.value) {
-      await $fetch(`/api/admin/packages/${editingId.value}`, { method: 'PATCH', body: payload })
+      updatePackage(editingId.value, next)
     } else {
-      await $fetch('/api/admin/packages', { method: 'POST', body: payload })
+      addPackage({ id: Math.max(0, ...data.value.packages.map((p) => p.id)) + 1, ...next })
     }
     showForm.value = false
-    refresh()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -100,14 +122,9 @@ async function save() {
   }
 }
 
-async function remove(pkg: Package) {
+function remove(pkg: Package) {
   if (!confirm(`حذف «${pkg.nameFa}»؟`)) return
-  try {
-    await $fetch(`/api/admin/packages/${pkg.id}`, { method: 'DELETE' })
-    refresh()
-  } catch (error) {
-    alert(getErrorMessage(error))
-  }
+  deletePackage(pkg.id)
 }
 </script>
 
@@ -115,12 +132,12 @@ async function remove(pkg: Package) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">پکیج‌ها</h1>
-      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="canEdit" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         پکیج جدید
       </button>
     </div>
 
-    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && canEdit" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش پکیج' : 'پکیج جدید' }}</h2>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">نام
@@ -189,7 +206,7 @@ async function remove(pkg: Package) {
           <li v-for="item in pkg.items" :key="item.id">{{ item.product.nameFa }} × {{ item.quantity }}</li>
         </ul>
         <div class="mt-3 flex gap-3">
-          <template v-if="!demo">
+          <template v-if="canEdit">
             <button class="text-sm text-accent-dark" @click="openEdit(pkg)">ویرایش</button>
             <button class="text-sm text-red-600" @click="remove(pkg)">حذف</button>
           </template>

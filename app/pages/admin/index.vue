@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { Earnings } from '~/types/admin'
 import { formatToman, toPersianDigits } from '~/utils/formatToman'
 import { toShamsiDate } from '~/utils/shamsiDate'
 import { orderStatusBadgeClass, orderStatusLabel } from '~/utils/orderStatus'
 
 definePageMeta({ layout: 'admin' })
 
-const { data } = await useFetch<Earnings>('/api/admin/earnings')
+const { earnings } = useAdminDerived()
+const data = earnings
 </script>
 
 <template>

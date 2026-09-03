@@ -5,9 +5,22 @@ import { toShamsiDate } from '~/utils/shamsiDate'
 const route = useRoute()
 const slug = route.params.slug as string
 
-const { data: post, error } = await useFetch<BlogPostDetail>(`/api/posts/${slug}`)
+const { data } = useShopData()
+const post = computed(() => {
+  const p = data.value.posts.find((x) => x.slug === slug && x.published)
+  if (!p) return null
+  return {
+    id: p.id,
+    titleFa: p.titleFa,
+    slug: p.slug,
+    contentHtml: p.contentHtml ?? '',
+    seoTitle: p.seoTitle,
+    seoDescription: p.seoDescription,
+    publishedAt: p.publishedAt
+  }
+})
 
-if (error.value) {
+if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: 'پست یافت نشد', fatal: true })
 }
 

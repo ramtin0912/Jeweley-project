@@ -4,10 +4,12 @@ import { getErrorMessage } from '~/utils/getErrorMessage'
 
 definePageMeta({ layout: 'admin' })
 
-// Public demo = read-only admin (also enforced server-side by server/middleware/demo.ts).
-const demo = useRuntimeConfig().public.demo === true
+const runtime = useRuntimeConfig()
+// Static demo = per-browser sandbox (editable locally). Full-stack demo = read-only.
+const canEdit = runtime.public.staticMode === true || runtime.public.demo === false
 
-const { data: works, refresh } = await useFetch<PortfolioWork[]>('/api/admin/portfolio')
+const { data, addPortfolioWork, updatePortfolioWork, deletePortfolioWork } = useShopData()
+const works = computed(() => data.value.portfolio)
 
 const showForm = ref(false)
 const editingId = ref<number | null>(null)
@@ -63,12 +65,26 @@ async function save() {
       isFeatured: form.isFeatured
     }
     if (editingId.value) {
-      await $fetch(`/api/admin/portfolio/${editingId.value}`, { method: 'PATCH', body: payload })
+      updatePortfolioWork(editingId.value, {
+        titleFa: payload.titleFa,
+        descriptionFa: payload.descriptionFa,
+        image: payload.image,
+        material: payload.material,
+        year: payload.year,
+        isFeatured: payload.isFeatured
+      })
     } else {
-      await $fetch('/api/admin/portfolio', { method: 'POST', body: payload })
+      addPortfolioWork({
+        id: Math.max(0, ...data.value.portfolio.map((w) => w.id)) + 1,
+        titleFa: payload.titleFa,
+        descriptionFa: payload.descriptionFa,
+        image: payload.image,
+        material: payload.material,
+        year: payload.year,
+        isFeatured: payload.isFeatured
+      })
     }
     showForm.value = false
-    refresh()
   } catch (error) {
     errorMessage.value = getErrorMessage(error)
   } finally {
@@ -76,14 +92,9 @@ async function save() {
   }
 }
 
-async function remove(work: PortfolioWork) {
+function remove(work: PortfolioWork) {
   if (!confirm(`حذف «${work.titleFa}»؟`)) return
-  try {
-    await $fetch(`/api/admin/portfolio/${work.id}`, { method: 'DELETE' })
-    refresh()
-  } catch (error) {
-    alert(getErrorMessage(error))
-  }
+  deletePortfolioWork(work.id)
 }
 </script>
 
@@ -91,12 +102,12 @@ async function remove(work: PortfolioWork) {
   <div>
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold">نمونه‌کارها</h1>
-      <button v-if="!demo" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
+      <button v-if="canEdit" class="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white" @click="openCreate">
         نمونه‌کار جدید
       </button>
     </div>
 
-    <form v-if="showForm && !demo" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
+    <form v-if="showForm && canEdit" class="mt-6 rounded-lg border border-neutral-200 bg-white p-5" @submit.prevent="save">
       <h2 class="font-semibold">{{ editingId ? 'ویرایش نمونه‌کار' : 'نمونه‌کار جدید' }}</h2>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">عنوان
@@ -136,7 +147,7 @@ async function remove(work: PortfolioWork) {
         <p class="mt-1 text-sm text-neutral-600">{{ work.descriptionFa }}</p>
         <p class="mt-2 text-xs text-neutral-500">{{ work.material }}<span v-if="work.year"> · {{ work.year }}</span></p>
         <div class="mt-3 flex gap-3">
-          <template v-if="!demo">
+          <template v-if="canEdit">
             <button class="text-sm text-accent-dark" @click="openEdit(work)">ویرایش</button>
             <button class="text-sm text-red-600" @click="remove(work)">حذف</button>
           </template>

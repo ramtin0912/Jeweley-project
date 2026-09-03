@@ -9,9 +9,8 @@ definePageMeta({ layout: 'admin' })
 const MONTH_PER_PAGE = 12
 const monthPage = ref(1)
 
-const { data } = await useFetch<Finance>('/api/admin/finance', {
-  query: computed(() => ({ monthPage: monthPage.value, monthPerPage: MONTH_PER_PAGE }))
-})
+const { finance } = useAdminDerived()
+const data = computed(() => finance(monthPage.value, MONTH_PER_PAGE))
 
 const totalPages = computed(() =>
   Math.max(1, Math.ceil((data.value?.monthTotal ?? 1) / MONTH_PER_PAGE))
