@@ -167,7 +167,7 @@ Serves a fully static version with the catalog baked in — no server or Postgre
 
 1. Settings → Pages → Source → **GitHub Actions**
 2. The [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) workflow builds and publishes on every push to `main`
-3. Set `NUXT_APP_BASE_URL` if you rename the repo (default `/Jeweley-project-DEMO/`)
+3. The base path is derived automatically from the repo name — no config needed if you rename it
 
 ### Self-hosted (cPanel / VPS)
 

@@ -41,13 +41,18 @@ jobs:
       - name: Build static site
         env:
           NUXT_STATIC: 'true'
-          # Base path = the public repo name (GitHub Pages serves at /<repo>/).
-          NUXT_APP_BASE_URL: '/Jeweley-project-DEMO/'
+          # Base path = the repo name (GitHub Pages serves at /<repo>/). Derived
+          # automatically so renaming the repo doesn't break asset URLs.
+          NUXT_APP_BASE_URL: '/${{ github.event.repository.name }}/'
           DEMO_MODE: 'true'
         run: npm run build:static
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # Creates the Pages site on first run instead of failing when the repo
+          # has not been enabled for Pages yet. Needs `pages: write` (set above).
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

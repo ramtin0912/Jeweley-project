@@ -32,7 +32,7 @@ export default defineNuxtConfig({
       ]
     },
     ...(isStatic
-      ? { baseURL: process.env.NUXT_APP_BASE_URL || '/Jeweley-project-DEMO/' }
+      ? { baseURL: process.env.NUXT_APP_BASE_URL || '/Jeweley-project/' }
       : {})
   },
 
