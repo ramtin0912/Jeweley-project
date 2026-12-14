@@ -5,11 +5,33 @@ import { toShamsiDate } from '~/utils/shamsiDate'
 const route = useRoute()
 const slug = route.params.slug as string
 
-const { data: post, error } = await useFetch<BlogPostDetail>(`/api/posts/${slug}`)
+const { data } = useShopData()
+const post = computed(() => {
+  const p = data.value.posts.find((x) => x.slug === slug && x.published)
+  if (!p) return null
+  return {
+    id: p.id,
+    titleFa: p.titleFa,
+    slug: p.slug,
+    contentHtml: p.contentHtml ?? '',
+    seoTitle: p.seoTitle,
+    seoDescription: p.seoDescription,
+    publishedAt: p.publishedAt
+  }
+})
 
-if (error.value) {
+if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: 'پست یافت نشد', fatal: true })
 }
+
+// `useShopData` only needs the post summary for the list (the public /api/posts
+// endpoint). Fetch the rendered Markdown for the article body so a direct visit
+// still shows the content in SSR.
+const { data: detail } = await useFetch<{ contentHtml: string }>(
+  `/api/posts/${encodeURIComponent(slug)}`,
+  { key: `blog-post-${slug}` }
+)
+const contentHtml = computed(() => detail.value?.contentHtml ?? post.value?.contentHtml ?? '')
 
 useSeoMeta({
   title: () => post.value?.seoTitle || post.value?.titleFa || 'وبلاگ',
@@ -27,6 +49,6 @@ useSeoMeta({
       <span aria-hidden="true" class="text-ice-500">✦</span>
       {{ toShamsiDate(post.publishedAt) }}
     </p>
-    <div class="markdown-content mt-8 border-t border-silver/70 pt-8" v-html="post.contentHtml"></div>
+    <div class="markdown-content mt-8 border-t border-silver/70 pt-8" v-html="contentHtml"></div>
   </article>
 </template>

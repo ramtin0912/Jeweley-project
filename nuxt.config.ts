@@ -1,5 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { BRAND_DOCUMENT_TITLE, BRAND_DOCUMENT_DESCRIPTION } from './app/utils/brand'
+import { BRAND_DOCUMENT_TITLE, BRAND_DOCUMENT_DESCRIPTION, BRAND_INSTAGRAM_URL } from './app/utils/brand'
+import { staticPrerenderRoutes } from './server/data/staticCatalog'
+
+const isStatic = process.env.NUXT_STATIC === 'true'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -27,14 +30,46 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: BRAND_DOCUMENT_DESCRIPTION }
       ]
-    }
+    },
+    ...(isStatic
+      ? { baseURL: process.env.NUXT_APP_BASE_URL || '/Jeweley-project-DEMO/' }
+      : {})
   },
 
   typescript: {
     strict: true
   },
 
-  routeRules: {
-    '/admin/**': { ssr: false }
-  }
+  routeRules: isStatic
+    ? {}
+    : { '/admin/**': { ssr: false } },
+
+  runtimeConfig: {
+    // Public demo flags. Set DEMO_MODE=true to deploy the read-only public demo.
+    public: {
+      demo: process.env.DEMO_MODE === 'true',
+      staticMode: process.env.NUXT_STATIC === 'true',
+      demoUser: process.env.DEMO_ADMIN_USER || 'admin',
+      demoPassword: process.env.DEMO_ADMIN_PASSWORD || '',
+      // Orders without Zarinpal/SMS: the checkout hands off to Instagram DMs.
+      // On by default (this shop has no gateway); set INSTAGRAM_ORDER=false to
+      // restore the OTP + Zarinpal checkout.
+      instagramOrder: process.env.INSTAGRAM_ORDER !== 'false',
+      instagramUrl: process.env.INSTAGRAM_URL || BRAND_INSTAGRAM_URL
+    }
+  },
+
+  // GitHub Pages static build (only when NUXT_STATIC=true, e.g. via the Actions
+  // workflow). The full-stack Render build does not set NUXT_STATIC and is unchanged.
+  ...(isStatic
+    ? {
+        nitro: {
+          preset: 'github_pages',
+          prerender: {
+            crawlLinks: true,
+            routes: staticPrerenderRoutes
+          }
+        }
+      }
+    : {})
 })

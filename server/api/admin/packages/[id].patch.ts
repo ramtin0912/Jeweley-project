@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin } from '~~/server/utils/auth'
 import { makeUniqueSlug, slugifyFa } from '~~/server/utils/slug'
+import { deleteStoredImage } from '~~/server/utils/uploads'
 
 const schema = z.object({
   nameFa: z.string().trim().min(1).max(200).optional(),
@@ -50,7 +51,9 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  return prisma.$transaction(async (tx) => {
+  const before = await prisma.package.findUnique({ where: { id }, select: { image: true } })
+
+  const updated = await prisma.$transaction(async (tx) => {
     const pkg = await tx.package.update({
       where: { id },
       data: {
@@ -77,4 +80,10 @@ export default defineEventHandler(async (event) => {
 
     return pkg
   })
+
+  if (before?.image && before.image !== updated.image) {
+    await deleteStoredImage(before.image)
+  }
+
+  return updated
 })

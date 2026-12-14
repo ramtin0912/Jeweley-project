@@ -7,9 +7,10 @@ import { useCartDrawer } from '~/composables/useCartDrawer'
 const route = useRoute()
 const slug = route.params.slug as string
 
-const { data: product, error } = await useFetch<Product>(`/api/products/${slug}`)
+const { data } = useShopData()
+const product = computed(() => data.value.products.find((p) => p.slug === slug))
 
-if (error.value) {
+if (!product.value) {
   throw createError({ statusCode: 404, statusMessage: 'محصول یافت نشد', fatal: true })
 }
 

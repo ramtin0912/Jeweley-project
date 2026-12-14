@@ -1,17 +1,48 @@
-# Persian Handmade Jewelry Store
+# EvTag — Persian Handmade Jewelry Store (اوتاگ)
 
 A single-vendor Persian handmade jewelry storefront: classic silver pieces, one-of-a-kind
 exclusive works, a portfolio of past works, and a multi-product package section.
 
+> **This is a public demo.** The admin panel runs in **read-only** mode so visitors can
+> explore the dashboard, finance hub, orders, and catalog without anyone being able to
+> alter the data. All storefront features work: browse, search, cart, simulated checkout.
+
+## ✨ Live Demo
+
+| | |
+|---|---|
+| **Storefront** | 🔗 *paste your live URL here* |
+| **Admin (read-only)** | `/admin` (dashboard, finance, orders, catalog) |
+| **Demo admin login** | `admin` / `evtag-demo-2026` |
+
+> **Read-only is enforced on the server** (see `server/middleware/demo.ts`): with
+> `DEMO_MODE=true`, every write to `/api/admin/**` is rejected with a `403`, and the
+> write buttons are hidden in the UI. Nobody can edit products, packages, posts, orders,
+> or upload images. Visit checkout still completes with `DEMO_PAYMENT=true` (orders are
+> flagged paid instantly, no real money moves).
+
+## Features
+
+- **Storefront** — catalog grid with category filter, search, in-stock filter, quick-buy
+- **Products** — variants (size / chain length), stock, exclusive (one-of-a-kind) badge
+- **Packages** — multi-product sets with bundling
+- **Portfolio** — gallery of past works (featured flag)
+- **Blog** — Markdown posts with SEO + JSON-LD
+- **Cart** — guest cart persisted to `localStorage`
+- **Checkout** — OTP (Kavenegar SMS, dev fallback prints code), Zarinpal payment
+  (sandbox / demo instant-pay), order success/failure pages
+- **Admin** — dashboard, finance, orders, products/packages/portfolio/posts CRUD
+- **SEO** — per-page meta, Product JSON-LD, `sitemap.xml` + `robots.txt`
+
 ## Stack
 
-Nuxt 4 (Vue 3 + TypeScript) · Tailwind CSS (RTL, Vazirmatn + Markazi Text/Cinzel display) · Pinia · PostgreSQL (Prisma) ·
-Zarinpal (payment) · Kavenegar (SMS OTP).
+Nuxt 4 (Vue 3 + TypeScript) · Tailwind CSS (RTL, Vazirmatn + Markazi Text/Cinzel) ·
+Pinia · PostgreSQL (Prisma) · Zarinpal (payment) · Kavenegar (SMS OTP).
 
-## Development
+## Local development
 
 ```bash
-# 1. Install dependencies
+# 1. Install dependencies (generates the Prisma client)
 npm install
 
 # 2. Configure environment
@@ -23,9 +54,9 @@ npx prisma dev
 #    It prints a URL like: postgres://postgres:postgres@localhost:PORT/template1
 #    Put that URL in .env as DATABASE_URL (change the db name to jewelry_store).
 
-# 4. Create the schema and seed demo content (products, packages, admin, blog)
+# 4. Create the schema and seed demo content (products, packages, admin, blog, demo orders)
 npx prisma migrate dev
-
+npx prisma db seed
 # 5. Run the dev server
 npm run dev
 #    → http://localhost:3000
@@ -38,26 +69,151 @@ npm run dev
 button (and the default credential hint). It calls a dev-only endpoint (`/api/admin/auth/dev-login`)
 and is disabled outside development. Make sure the DB is seeded so the admin exists.
 
-**Note:** with no `KAVENEGAR_API_KEY` set, the OTP code is printed to the server console
-instead of SMS'd (dev mode). Payment uses Zarinpal sandbox when `ZARINPAL_SANDBOX=true`.
-
 ## Scripts
 
 | Command | Purpose |
 |---|---|
 | `npm run dev` | dev server |
 | `npm run build` | production build (SSR) → `.output/` |
+| `npm run build:static` | static (SSG) build → `.output/public` (for GitHub Pages) |
 | `npm run preview` | preview the production build |
 | `npm run typecheck` | type-check (`nuxt typecheck`) |
 | `npm test` | unit tests (Vitest) |
 | `npm run seed` | re-seed the demo catalog |
+| `npm run db:migrate` | apply migrations (`prisma migrate deploy`) |
+| `npm run db:setup` | migrate + seed (one-time cloud setup) |
 
-## Production
+## Deploy as a public demo (free)
 
-```bash
-npm run build
-node .output/server/index.mjs
-```
+> GitHub Pages only serves static files and **cannot run** the Nuxt server, the Prisma
+> database, or the Zarinpal/Kavenegar calls. To show a *working* demo you need a free
+> host that can run the full stack. Two easy options:
 
-Before going live set: `ZARINPAL_SANDBOX=false`, a real `ZARINPAL_MERCHANT_ID`,
-`KAVENEGAR_API_KEY`, a strong `ADMIN_SESSION_SECRET`, and a production `DATABASE_URL`.
+### A. Vercel + Neon (recommended — fastest, no cold starts)
+
+1. **Make the repo public** on GitHub.
+2. **Create a free [Neon](https://neon.tech) Postgres** → copy its connection string.
+3. **Import the repo in [Vercel](https://vercel.com)** (Nuxt 4 is auto-detected —
+   no static config needed).
+4. Add these **environment variables** in Vercel (Project → Settings → Environment):
+
+   ```
+   DATABASE_URL      = <Neon pooled connection string, e.g. ...-pooler...?sslmode=require>
+   DEMO_MODE         = true
+   DEMO_PAYMENT      = true
+   ZARINPAL_SANDBOX  = true
+   ZARINPAL_MERCHANT_ID = 00000000-0000-0000-0000-000000000000
+   ADMIN_SESSION_SECRET = <openssl rand -hex 32>
+   ADMIN_PASSWORD    = <demo password, e.g. evtag-demo-2026>
+   DEMO_ADMIN_USER   = admin
+   DEMO_ADMIN_PASSWORD = <same as ADMIN_PASSWORD, so the login page shows it>
+   ```
+
+5. **Deploy** the first build. Then run the one-time DB setup (apply schema + load demo
+   data). Easy way — install the Prisma CLI and run against the Neon URL:
+
+   ```bash
+   DATABASE_URL="<Neon URL>" npx prisma migrate deploy
+   DATABASE_URL="<Neon URL>" npx prisma db seed
+   ```
+
+   (Or use `npm run db:setup` with `DATABASE_URL` exported.)
+
+6. Paste the new URL into the **Live Demo** table above, and share it!
+
+### C. GitHub Pages (fully static, no database)
+
+For a version that needs **no server or database at all**, the storefront can be baked
+into a static site and hosted on **GitHub Pages**. The catalog is served from a
+self-contained snapshot (`server/data/staticCatalog.ts`) that mirrors the seed data, so
+the build and the resulting site need **no Postgres** at build time or at runtime. Cart,
+search, filters, and a **simulated checkout** (no real SMS/payment) all work.
+
+1. **Enable GitHub Pages** on the repo (Settings → Pages → Source → **GitHub Actions**).
+2. The `.github/workflows/deploy-pages.yml` workflow builds `npm run build:static` and
+   publishes `.output/public` to Pages on every push to `main`.
+3. The base path is set by `NUXT_APP_BASE_URL` (default `/Jeweley-project-DEMO/` — change
+   it to `/your-repo-name/` if you rename the repo).
+
+The static build is **gated behind `NUXT_STATIC=true`** (set only in the Actions workflow),
+so pushing these changes to the repo does **not** affect the full-stack Render/Vercel
+deploy, which continues to run SSR from the `package.json` build script.
+
+The **admin panel is a per-browser sandbox** — visit `/admin` to explore it. It's
+auto-authenticated and fully interactive: a visitor can add/edit/delete products,
+packages, portfolio, and blog posts, and change order statuses. Every change is stored
+in **that visitor's own `localStorage`** and survives a reload, so they see a live shop
+(edit a product and it updates their storefront too). Changes are **isolated** — they
+never affect other visitors, any server, or a database — and a "بازنشانی به دادهٔ اصلی"
+button restores the original baked data.
+
+### B. Render Blueprint (one-click, includes free Postgres)
+
+`render.yaml` is already in the repo. In [Render](https://render.com) → **New → Blueprint**
+→ point at this repo. It provisions a free web service **and** a free Postgres, and wires
+the env vars. After the first deploy, run the same one-time `prisma migrate deploy` +
+`prisma db seed` against the DB.
+
+> **Troll-safety:** in the demo the admin is read-only at the server (all writes return
+> `403`) and checkout uses instant demo payment. If you ever want to disable checkout as
+> well, set `DEMO_PAYMENT=false` (visitors then can't submit orders).
+
+## Product photos & image uploads
+
+Images come from one of two places:
+
+| Kind | Stored in | Served at |
+|---|---|---|
+| Bundled seed photos (committed) | `public/images/<folder>/` — baked into the build | `/images/<folder>/<file>` |
+| Photos uploaded from the admin panel | `UPLOAD_DIR` (default `.data/images`, locally) | `/uploads/<folder>/<file>` |
+
+`POST /api/admin/upload` validates the file (JPEG/PNG/WebP/GIF/AVIF, ≤ 6 MB), writes it under
+`UPLOAD_DIR/<folder>/` with a unique name, and returns the `/uploads/...` URL that gets saved
+on the product/package/portfolio row. `server/routes/uploads/[...path].ts` serves those
+files with a one-year immutable cache header.
+
+Saving the form persists the row to Postgres (full-stack mode), so the photo appears on the
+public product page immediately. In the static GitHub Pages build the admin stays a
+per-browser localStorage sandbox and no uploads are stored.
+
+**Why not `public/`?** In production Nitro only serves `.output/public`, so anything written
+into `public/` after the build returns 404. Uploads therefore go to a writable directory that
+can be a mounted disk.
+
+**On the host:** set `UPLOAD_DIR` to the mount path of a persistent disk (for example
+`/data/images`) and give that disk its own backup. Without a volume, uploads live in the
+container filesystem and are lost on the next deploy. Uploads also require
+`DEMO_MODE=false` — demo mode rejects every `/api/admin/**` write with `403`.
+
+**Keeping it small (500 MB default).** Three things bound storage:
+
+1. Photos are downscaled and re-encoded in the browser to WebP (max 1600 px, quality 0.82)
+   before they are sent, which turns a 2–5 MB phone photo into roughly 120–350 KB.
+   Small files and animated GIFs are uploaded untouched.
+2. `UPLOAD_MAX_TOTAL_MB` (default `500`) caps the whole upload directory; once it is reached
+   uploads fail with `507` and a «فضای تصاویر پر شده است» message instead of filling the disk.
+3. Replacing or clearing a photo (and deleting the product/package/portfolio row) removes the
+   old file, so orphans don't accumulate. Bundled `/images/...` assets are never deleted.
+
+500 MB holds roughly **1,500–3,000 compressed photos**; a 5 GB disk is then plenty for the
+OS, Node, the build and the database. Raise the cap later without touching code, e.g.
+`UPLOAD_MAX_TOTAL_MB=1000`.
+
+If you would rather not run a volume yet, add photos to `public/images/products/` in the repo
+and redeploy; those are baked into the build and need no extra storage.
+
+### Private / production use
+
+For your own back-office (not publicly advertised), set `DEMO_MODE=false`, a strong
+`ADMIN_SESSION_SECRET`, a private `DATABASE_URL`, and **`UPLOAD_DIR` pointing at a mounted
+persistent volume** (see [Product photos & image uploads](#product-photos--image-uploads)).
+This enables full admin CRUD.
+
+You do **not** need SMS or payment keys to run and show the shop. While you are not selling
+yet, keep `DEMO_PAYMENT=true` and leave `KAVENEGAR_API_KEY` empty: checkout finishes without
+Zarinpal, and with no SMS key `/api/auth/otp/send` returns the code to the browser
+(`devCode`) so the flow still completes. Replace both before accepting real orders.
+
+---
+
+**Brand:** EvTag (اوتاگ) — *one of a kind*. Every piece, silver and crystal — unique.

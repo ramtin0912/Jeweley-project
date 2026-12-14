@@ -4,6 +4,10 @@ import { getErrorMessage } from '~/utils/getErrorMessage'
 definePageMeta({ layout: false })
 
 const isDev = import.meta.dev
+const runtime = useRuntimeConfig()
+const demo = runtime.public.demo === true
+const demoUser = runtime.public.demoUser
+const demoPassword = runtime.public.demoPassword
 
 const username = ref('')
 const password = ref('')
@@ -63,6 +67,16 @@ async function devLogin() {
       <button :disabled="loading" class="btn-primary mt-5 w-full py-3 disabled:opacity-50">
         {{ loading ? 'در حال ورود...' : 'ورود' }}
       </button>
+
+      <!-- Public demo: show the read-only admin credentials. -->
+      <div v-if="demo" class="mt-5 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-800">
+        <p class="font-medium">حالت دمو — پنل فقط‌خواندنی است.</p>
+        <p class="mt-1 text-xs text-amber-700">
+          کاربر: <b class="font-semibold text-amber-900">{{ demoUser }}</b>
+          <span v-if="demoPassword"> · رمز: <b class="font-semibold text-amber-900">{{ demoPassword }}</b></span>
+        </p>
+        <p class="mt-1 text-xs text-amber-700">اطلاعات را نمی‌توان تغییر داد؛ فقط مشاهده.</p>
+      </div>
 
       <!-- Development-only: one-click login with the seeded default admin. -->
       <div v-if="isDev" class="mt-5 rounded-xl border border-dashed border-silver/80 bg-paper-50 p-3.5 text-sm">

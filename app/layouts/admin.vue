@@ -1,11 +1,25 @@
 <script setup lang="ts">
 import { BRAND_NAME_FA } from '~/utils/brand'
 
+const runtime = useRuntimeConfig()
+// Static (GitHub Pages) demo has no server/session: the read-only admin is
+// auto-authenticated from the baked snapshot, so skip the auth check and make
+// logout purely client-side.
+const isStatic = computed(() => runtime.public.staticMode === true)
+const shop = useShopData()
+
 const checking = ref(true)
 
 onMounted(async () => {
+  if (isStatic.value) {
+    checking.value = false
+    return
+  }
   try {
     await $fetch('/api/admin/auth/me')
+    // The public first load may have run without the admin cookie (SSR); refresh
+    // drafts and orders now that the session is known to be valid.
+    await shop.loadAdminExtras()
   } catch {
     navigateTo('/admin/login')
   } finally {
@@ -14,6 +28,10 @@ onMounted(async () => {
 })
 
 async function logout() {
+  if (isStatic.value) {
+    navigateTo('/')
+    return
+  }
   await $fetch('/api/admin/auth/logout', { method: 'POST' })
   navigateTo('/admin/login')
 }
@@ -31,6 +49,24 @@ const links = [
 
 <template>
   <div dir="rtl" class="min-h-screen bg-neutral-100 text-neutral-900">
+    <DemoBanner
+      :label="isStatic ? 'پنل مدیریت — سندباکس (تغییرات فقط در مرورگر شما)' : 'پنل مدیریت — دمو (فقط‌خواندنی)'"
+      :show-link="true"
+      link-to="/"
+      link-label="بازگشت به فروشگاه"
+    />
+
+    <div v-if="isStatic" class="border-b border-amber-200 bg-amber-50 px-6 py-2 text-center text-xs text-amber-800">
+      <span>حالت سندباکس: هر تغییری فقط در مرورگر شما ذخیره می‌شود و دیگران را تحت تأثیر قرار نمی‌دهد.</span>
+      <button
+        type="button"
+        class="ml-2 underline decoration-dotted underline-offset-2 hover:text-amber-900"
+        @click="shop.resetDemo()"
+      >
+        بازنشانی به دادهٔ اصلی
+      </button>
+    </div>
+
     <header class="sticky top-0 z-40 border-b border-neutral-200 bg-white">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <div class="flex flex-wrap items-center gap-6">

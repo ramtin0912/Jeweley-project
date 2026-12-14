@@ -4,7 +4,18 @@ import { toShamsiDate } from '~/utils/shamsiDate'
 
 useSeoMeta({ title: 'وبلاگ', description: 'مقالات راهنمای خرید زیورآلات نقره' })
 
-const { data: posts } = await useFetch<BlogPostSummary[]>('/api/posts', { default: () => [] })
+const { data } = useShopData()
+const posts = computed(() =>
+  data.value.posts
+    .filter((p) => p.published)
+    .map((p) => ({
+      id: p.id,
+      titleFa: p.titleFa,
+      slug: p.slug,
+      seoDescription: p.seoDescription,
+      publishedAt: p.publishedAt
+    }))
+)
 </script>
 
 <template>

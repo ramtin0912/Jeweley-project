@@ -30,6 +30,8 @@ export interface BlogPost {
   titleFa: string
   slug: string
   contentMd: string
+  /** Rendered HTML (static demo only; used by the storefront blog detail). */
+  contentHtml?: string
   seoTitle: string | null
   seoDescription: string | null
   published: boolean
