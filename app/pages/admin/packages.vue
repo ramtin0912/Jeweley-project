@@ -110,9 +110,9 @@ async function save() {
       items
     }
     if (editingId.value) {
-      updatePackage(editingId.value, next)
+      await updatePackage(editingId.value, next)
     } else {
-      addPackage({ id: Math.max(0, ...data.value.packages.map((p) => p.id)) + 1, ...next })
+      await addPackage({ id: Math.max(0, ...data.value.packages.map((p) => p.id)) + 1, ...next })
     }
     showForm.value = false
   } catch (error) {
@@ -124,7 +124,9 @@ async function save() {
 
 function remove(pkg: Package) {
   if (!confirm(`حذف «${pkg.nameFa}»؟`)) return
-  deletePackage(pkg.id)
+  deletePackage(pkg.id).catch((error: unknown) => {
+    errorMessage.value = getErrorMessage(error)
+  })
 }
 </script>
 

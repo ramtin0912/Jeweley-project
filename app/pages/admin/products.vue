@@ -100,7 +100,7 @@ async function save() {
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {})
     }
     if (editingId.value) {
-      updateProduct(editingId.value, {
+      await updateProduct(editingId.value, {
         nameFa: payload.nameFa,
         slug: payload.slug || payload.nameFa,
         category: categories.value.find((c) => c.id === payload.categoryId) ?? null,
@@ -116,7 +116,7 @@ async function save() {
         seoDescription: payload.seoDescription
       })
     } else {
-      addProduct({
+      await addProduct({
         id: Math.max(0, ...data.value.products.map((p) => p.id)) + 1,
         nameFa: payload.nameFa,
         slug: payload.slug || payload.nameFa,
@@ -144,7 +144,9 @@ async function save() {
 
 function remove(product: Product) {
   if (!confirm(`حذف «${product.nameFa}»؟`)) return
-  deleteProduct(product.id)
+  deleteProduct(product.id).catch((error: unknown) => {
+    errorMessage.value = getErrorMessage(error)
+  })
 }
 </script>
 

@@ -65,7 +65,7 @@ async function save() {
       isFeatured: form.isFeatured
     }
     if (editingId.value) {
-      updatePortfolioWork(editingId.value, {
+      await updatePortfolioWork(editingId.value, {
         titleFa: payload.titleFa,
         descriptionFa: payload.descriptionFa,
         image: payload.image,
@@ -74,7 +74,7 @@ async function save() {
         isFeatured: payload.isFeatured
       })
     } else {
-      addPortfolioWork({
+      await addPortfolioWork({
         id: Math.max(0, ...data.value.portfolio.map((w) => w.id)) + 1,
         titleFa: payload.titleFa,
         descriptionFa: payload.descriptionFa,
@@ -94,7 +94,9 @@ async function save() {
 
 function remove(work: PortfolioWork) {
   if (!confirm(`حذف «${work.titleFa}»؟`)) return
-  deletePortfolioWork(work.id)
+  deletePortfolioWork(work.id).catch((error: unknown) => {
+    errorMessage.value = getErrorMessage(error)
+  })
 }
 </script>
 

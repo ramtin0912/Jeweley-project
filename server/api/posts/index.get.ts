@@ -11,7 +11,7 @@ import { prisma } from '~~/server/utils/prisma'
 export default defineEventHandler(() => {
   return prisma.post.findMany({
     where: { published: true },
-    select: { id: true, titleFa: true, slug: true, seoDescription: true, publishedAt: true },
+    select: { id: true, titleFa: true, slug: true, seoDescription: true, published: true, publishedAt: true },
     orderBy: { publishedAt: 'desc' }
   })
 })

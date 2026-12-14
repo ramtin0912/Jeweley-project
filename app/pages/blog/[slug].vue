@@ -24,6 +24,15 @@ if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: 'پست یافت نشد', fatal: true })
 }
 
+// `useShopData` only needs the post summary for the list (the public /api/posts
+// endpoint). Fetch the rendered Markdown for the article body so a direct visit
+// still shows the content in SSR.
+const { data: detail } = await useFetch<{ contentHtml: string }>(
+  `/api/posts/${encodeURIComponent(slug)}`,
+  { key: `blog-post-${slug}` }
+)
+const contentHtml = computed(() => detail.value?.contentHtml ?? post.value?.contentHtml ?? '')
+
 useSeoMeta({
   title: () => post.value?.seoTitle || post.value?.titleFa || 'وبلاگ',
   description: () => post.value?.seoDescription || ''
@@ -40,6 +49,6 @@ useSeoMeta({
       <span aria-hidden="true" class="text-ice-500">✦</span>
       {{ toShamsiDate(post.publishedAt) }}
     </p>
-    <div class="markdown-content mt-8 border-t border-silver/70 pt-8" v-html="post.contentHtml"></div>
+    <div class="markdown-content mt-8 border-t border-silver/70 pt-8" v-html="contentHtml"></div>
   </article>
 </template>

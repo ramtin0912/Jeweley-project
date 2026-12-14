@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getErrorMessage } from '~/utils/getErrorMessage'
+import { prepareImage } from '~/utils/prepareImage'
 
 const props = defineProps<{
   modelValue: string | null
@@ -22,7 +23,7 @@ async function onFileChange(event: Event) {
   try {
     const formData = new FormData()
     formData.append('folder', props.folder)
-    formData.append('file', file)
+    formData.append('file', await prepareImage(file))
     const res = await $fetch<{ url: string }>('/api/admin/upload', {
       method: 'POST',
       body: formData
@@ -101,6 +102,9 @@ function clear() {
         @change="onFileChange"
       />
       <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
+      <p v-else class="mt-1 text-[10px] text-neutral-400">
+        تصویر به‌طور خودکار تا حداکثر ۱۶۰۰ پیکسل فشرده می‌شود
+      </p>
     </div>
   </div>
 </template>

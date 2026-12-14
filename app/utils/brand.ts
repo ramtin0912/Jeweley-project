@@ -25,3 +25,10 @@ export const BRAND_TAGLINE_FA = 'یکتا'
 export const BRAND_DOCUMENT_TITLE = 'اِوتاگ — زیورآلات نقرهٔ دست\u200cساز'
 export const BRAND_DOCUMENT_DESCRIPTION =
   'فروشگاه اِوتاگ؛ زیورآلات نقرهٔ دست\u200cساز — هر قطعه یکتا (EvTag, one of a kind)'
+
+/** Instagram handle (without @). */
+export const BRAND_INSTAGRAM_HANDLE = 'evtag.ornaments'
+/** Direct-message link — opens the DM thread on mobile and desktop. */
+export const BRAND_INSTAGRAM_URL = `https://ig.me/m/${BRAND_INSTAGRAM_HANDLE}`
+/** Public profile (fallback / footer link). */
+export const BRAND_INSTAGRAM_PROFILE_URL = `https://www.instagram.com/${BRAND_INSTAGRAM_HANDLE}`

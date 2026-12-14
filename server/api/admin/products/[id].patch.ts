@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin } from '~~/server/utils/auth'
 import { makeUniqueSlug, slugifyFa } from '~~/server/utils/slug'
+import { deleteStoredImage } from '~~/server/utils/uploads'
 
 const schema = z.object({
   nameFa: z.string().trim().min(1).max(200).optional(),
@@ -53,7 +54,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  return prisma.product.update({
+  const before = await prisma.product.findUnique({ where: { id }, select: { image: true } })
+  const updated = await prisma.product.update({
     where: { id },
     data: {
       ...(data.nameFa !== undefined && { nameFa: data.nameFa }),
@@ -71,4 +73,11 @@ export default defineEventHandler(async (event) => {
       ...(data.seoDescription !== undefined && { seoDescription: data.seoDescription })
     }
   })
+
+  // Replacing or clearing a photo frees its disk space; bundled /images assets are untouched.
+  if (before?.image && before.image !== updated.image) {
+    await deleteStoredImage(before.image)
+  }
+
+  return updated
 })

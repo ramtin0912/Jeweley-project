@@ -1,5 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { BRAND_DOCUMENT_TITLE, BRAND_DOCUMENT_DESCRIPTION } from './app/utils/brand'
+import { BRAND_DOCUMENT_TITLE, BRAND_DOCUMENT_DESCRIPTION, BRAND_INSTAGRAM_URL } from './app/utils/brand'
 import { staticPrerenderRoutes } from './server/data/staticCatalog'
 
 const isStatic = process.env.NUXT_STATIC === 'true'
@@ -50,7 +50,12 @@ export default defineNuxtConfig({
       demo: process.env.DEMO_MODE === 'true',
       staticMode: process.env.NUXT_STATIC === 'true',
       demoUser: process.env.DEMO_ADMIN_USER || 'admin',
-      demoPassword: process.env.DEMO_ADMIN_PASSWORD || ''
+      demoPassword: process.env.DEMO_ADMIN_PASSWORD || '',
+      // Orders without Zarinpal/SMS: the checkout hands off to Instagram DMs.
+      // On by default (this shop has no gateway); set INSTAGRAM_ORDER=false to
+      // restore the OTP + Zarinpal checkout.
+      instagramOrder: process.env.INSTAGRAM_ORDER !== 'false',
+      instagramUrl: process.env.INSTAGRAM_URL || BRAND_INSTAGRAM_URL
     }
   },
 

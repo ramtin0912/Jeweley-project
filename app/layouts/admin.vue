@@ -17,6 +17,9 @@ onMounted(async () => {
   }
   try {
     await $fetch('/api/admin/auth/me')
+    // The public first load may have run without the admin cookie (SSR); refresh
+    // drafts and orders now that the session is known to be valid.
+    await shop.loadAdminExtras()
   } catch {
     navigateTo('/admin/login')
   } finally {

@@ -1,0 +1,9 @@
+{
+  "name": "evtag-app",
+  "private": true,
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  }
+}

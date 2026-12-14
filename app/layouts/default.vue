@@ -5,6 +5,8 @@ import { BRAND_NAME_FA, BRAND_ENGRAVED_EN } from '~/utils/brand'
 
 const cart = useCartStore()
 const { toggle } = useCartDrawer()
+const runtime = useRuntimeConfig()
+const instagramUrl = runtime.public.instagramUrl as string
 
 const navLinks = [
   { to: '/', label: 'فروشگاه' },
@@ -45,22 +47,38 @@ const navLinks = [
           </NuxtLink>
         </nav>
 
-        <button
-          class="relative flex h-11 w-11 items-center justify-center rounded-full border border-silver/90 bg-white text-ink transition-colors duration-300 hover:border-clay hover:text-clay"
-          aria-label="باز کردن سبد خرید"
-          @click="toggle"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7Z" />
-            <path d="M9 10V6a3 3 0 0 1 6 0v4" />
-          </svg>
-          <span
-            v-if="cart.itemCount"
-            class="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-clay px-1 text-[11px] font-bold text-white"
+        <div class="flex items-center gap-2">
+          <a
+            :href="instagramUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex h-11 w-11 items-center justify-center rounded-full border border-silver/90 bg-white text-ink transition-colors duration-300 hover:border-clay hover:text-clay"
+            aria-label="اینستاگرام اِوتاگ — سفارش از طریق دایرکت"
+            title="اینستاگرام اِوتاگ"
           >
-            {{ cart.itemCount }}
-          </span>
-        </button>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+          <button
+            class="relative flex h-11 w-11 items-center justify-center rounded-full border border-silver/90 bg-white text-ink transition-colors duration-300 hover:border-clay hover:text-clay"
+            aria-label="باز کردن سبد خرید"
+            @click="toggle"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7Z" />
+              <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+            </svg>
+            <span
+              v-if="cart.itemCount"
+              class="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-clay px-1 text-[11px] font-bold text-white"
+            >
+              {{ cart.itemCount }}
+            </span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -81,6 +99,19 @@ const navLinks = [
           <NuxtLink v-for="link in navLinks" :key="link.to" :to="link.to" class="transition-colors duration-300 hover:text-clay">
             {{ link.label }}
           </NuxtLink>
+          <a
+            :href="instagramUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-1.5 transition-colors duration-300 hover:text-clay"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            اینستاگرام
+          </a>
         </nav>
         <p class="text-xs text-ink-400">هر قطعه، نقره و کریستال — یکتا، چون دلِ ماه.</p>
       </div>

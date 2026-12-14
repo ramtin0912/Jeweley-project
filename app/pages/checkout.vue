@@ -3,11 +3,15 @@
 import { useCartStore } from '~/stores/cartStore'
 import { formatToman } from '~/utils/formatToman'
 import { getErrorMessage } from '~/utils/getErrorMessage'
+import { BRAND_INSTAGRAM_HANDLE } from '~/utils/brand'
 import type { OrderResult } from '~/types/order'
 
 const runtime = useRuntimeConfig()
 // Static (GitHub Pages) demo has no server/SMS/gateway: OTP + order are simulated locally.
 const isStatic = computed(() => runtime.public.staticMode === true)
+// No Zarinpal/SMS on this shop: hand the order over to Instagram DMs instead.
+const instagramMode = computed(() => runtime.public.instagramOrder === true && !isStatic.value)
+const instagramUrl = runtime.public.instagramUrl as string
 
 const cart = useCartStore()
 
@@ -60,6 +64,12 @@ async function sendOtp() {
 
 async function submitOrder() {
   errorMessage.value = ''
+
+  // Instagram mode: the DM thread is the checkout (no OTP, no gateway, no order row).
+  if (instagramMode.value) {
+    window.open(instagramUrl, '_blank', 'noopener,noreferrer')
+    return
+  }
 
   // Static demo: simulate order creation locally (no server, no payment).
   if (isStatic.value) {
@@ -142,6 +152,29 @@ async function submitOrder() {
         </li>
       </ul>
 
+      <!-- Instagram checkout: no OTP, no gateway — the DM is the checkout. -->
+      <div v-if="instagramMode" class="mt-8 rounded-2xl border border-silver/70 bg-white p-6 text-center">
+        <p class="font-serif text-xl font-bold text-ink">ثبت سفارش از طریق اینستاگرام</p>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-400">
+          برای نهایی‌کردن سفارش، دایرکت اینستاگرام اِوتاگ را باز کنید. پرداخت و هماهنگی ارسال در دایرکت انجام می‌شود.
+        </p>
+        <a
+          :href="instagramUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary mt-5 inline-flex w-full items-center justify-center gap-2 py-3.5"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          ثبت سفارش در اینستاگرام
+        </a>
+        <p class="mt-3 text-xs text-ink-400" dir="ltr">@{{ BRAND_INSTAGRAM_HANDLE }}</p>
+      </div>
+
+      <template v-if="!instagramMode">
       <!-- Customer info -->
       <div class="mt-8 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm text-ink-400">
@@ -203,6 +236,7 @@ async function submitOrder() {
       >
         {{ submitting ? 'در حال ثبت...' : 'ثبت نهایی سفارش' }}
       </button>
+      </template>
     </div>
   </div>
 </template>

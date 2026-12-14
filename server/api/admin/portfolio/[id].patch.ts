@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin } from '~~/server/utils/auth'
+import { deleteStoredImage } from '~~/server/utils/uploads'
 
 const schema = z.object({
   titleFa: z.string().trim().min(1).max(200).optional(),
@@ -30,7 +31,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'اطلاعات نمونه‌کار نامعتبر است' })
   }
   const data = parsed.data
-  return prisma.portfolioWork.update({
+  const before = await prisma.portfolioWork.findUnique({ where: { id }, select: { image: true } })
+  const updated = await prisma.portfolioWork.update({
     where: { id },
     data: {
       ...(data.titleFa !== undefined && { titleFa: data.titleFa }),
@@ -41,4 +43,10 @@ export default defineEventHandler(async (event) => {
       ...(data.isFeatured !== undefined && { isFeatured: data.isFeatured })
     }
   })
+
+  if (before?.image && before.image !== updated.image) {
+    await deleteStoredImage(before.image)
+  }
+
+  return updated
 })

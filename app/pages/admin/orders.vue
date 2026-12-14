@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatToman, toPersianDigits } from '~/utils/formatToman'
+import { getErrorMessage } from '~/utils/getErrorMessage'
 import { toShamsiDate } from '~/utils/shamsiDate'
 import { ORDER_STATUS_LABELS, orderStatusBadgeClass } from '~/utils/orderStatus'
 
@@ -12,19 +13,24 @@ const canEdit = runtime.public.staticMode === true || runtime.public.demo === fa
 const { orders, statusBreakdown, updateOrderStatus } = useAdminDerived()
 
 const statusFilter = ref('')
+const errorMessage = ref('')
 const filtered = computed(() => {
   if (!statusFilter.value) return orders.value
   return orders.value.filter((o) => o.status === statusFilter.value)
 })
 
 function updateStatus(orderId: number, status: string) {
-  updateOrderStatus(orderId, status)
+  errorMessage.value = ''
+  updateOrderStatus(orderId, status).catch((error: unknown) => {
+    errorMessage.value = getErrorMessage(error)
+  })
 }
 </script>
 
 <template>
   <div>
     <h1 class="text-2xl font-bold">سفارش‌ها</h1>
+    <p v-if="errorMessage" class="mt-2 text-sm text-red-600">{{ errorMessage }}</p>
 
     <h2 class="mt-8 flex items-center gap-2 text-lg font-semibold">
       <span aria-hidden="true" class="text-ice-500">✦</span>

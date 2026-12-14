@@ -78,9 +78,9 @@ async function save() {
       updatedAt: now
     }
     if (editingId.value) {
-      updatePost(editingId.value, next)
+      await updatePost(editingId.value, next)
     } else {
-      addPost({ id: Math.max(0, ...data.value.posts.map((p) => p.id)) + 1, ...next })
+      await addPost({ id: Math.max(0, ...data.value.posts.map((p) => p.id)) + 1, ...next })
     }
     showForm.value = false
   } catch (error) {
@@ -92,7 +92,9 @@ async function save() {
 
 function remove(post: BlogPost) {
   if (!confirm(`حذف «${post.titleFa}»؟`)) return
-  deletePost(post.id)
+  deletePost(post.id).catch((error: unknown) => {
+    errorMessage.value = getErrorMessage(error)
+  })
 }
 </script>
 
